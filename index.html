@@ -98,6 +98,16 @@
                 position: sticky;
                 top: 92px;
             }
+            .aligned-items-card {
+                display: flex;
+                flex-direction: column;
+                max-height: var(--sidebar-target-height, 980px);
+            }
+            .aligned-items-card .scroll-area-items {
+                flex: 1 1 auto;
+                max-height: none;
+                min-height: 520px;
+            }
         }
 
         #digital-clock, .font-mono-struk {
@@ -177,7 +187,7 @@
                 </div>
                 
                 <!-- Tabel Daftar Barang -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+                <div id="items-card" class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden aligned-items-card">
                     <!-- Header Tabel -->
                     <div class="grid grid-cols-12 bg-primary text-white text-[11px] font-black uppercase tracking-wider py-3 px-4 items-center gap-2">
                         <div class="col-span-5 sm:col-span-5 flex items-center gap-2 pr-1">
@@ -300,7 +310,32 @@
                         <button onclick="openResetModal()" class="text-[10px] text-rose-500 font-bold hover:underline uppercase">Reset Hari Ini</button>
                     </div>
                     <div id="cart-items" class="scroll-area-cart space-y-2 pr-1"></div>
+
+                    <!-- Log Transaksi Pembeli Hari Ini -->
                     <div class="mt-4 pt-3 border-t border-slate-100">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Log Transaksi Pembeli</span>
+                            <span id="tx-log-count" class="text-[10px] font-black bg-primary/10 text-primary px-2 py-0.5 rounded-full">0 struk</span>
+                        </div>
+                        <div class="grid grid-cols-12 gap-1.5 items-center">
+                            <input type="date" id="tx-log-date" onchange="populateTransactionTimeOptions()" title="Pilih Tanggal Log"
+                                class="col-span-6 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-[11px] font-bold text-slate-700 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition">
+                            <select id="tx-log-time" onchange="updateSelectedLogPreview()" title="Pilih Waktu Transaksi"
+                                class="col-span-4 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-[11px] font-bold text-slate-700 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition">
+                                <option value="">-- Waktu --</option>
+                            </select>
+                            <button type="button" onclick="openSelectedTransactionLog()" title="Buka Struk"
+                                class="col-span-2 py-1.5 bg-primary text-secondary hover:brightness-110 rounded-xl font-black text-[10px] uppercase tracking-wider transition flex items-center justify-center">
+                                Buka
+                            </button>
+                        </div>
+                        <div id="tx-log-preview" class="mt-2 px-2.5 py-1.5 bg-slate-50 rounded-xl border border-slate-200/70 flex justify-between items-center text-[10px] text-slate-500 font-semibold">
+                            <span id="tx-log-preview-meta">Belum ada struk dipilih</span>
+                            <span id="tx-log-preview-total" class="font-black text-slate-700">-</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-t border-slate-100">
                         <button onclick="showHistory()" class="w-full bg-slate-100 hover:bg-primary hover:text-secondary text-primary font-black py-3 rounded-xl transition text-xs uppercase tracking-wider flex items-center justify-center gap-2">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                             Lihat Riwayat Laporan
@@ -338,6 +373,85 @@
                 </div>
                 <div class="relative flex-1 min-h-0 w-full">
                     <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Wawasan & Ringkasan Bisnis (Area Bawah) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 no-print">
+            <!-- 1. Total Item Terjual & Rasio Pembayaran -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Volume & Metode Bayar</span>
+                        <span class="p-1.5 bg-primary/10 text-primary rounded-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+                        </span>
+                    </div>
+                    <p id="stat-total-pcs" class="text-2xl font-black text-slate-800">0 <span class="text-xs font-bold text-slate-400">pcs</span></p>
+                    <p id="stat-item-variants" class="text-[11px] text-slate-500 font-medium mt-0.5">0 jenis produk terjual</p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100">
+                    <div class="flex justify-between text-[10px] font-bold mb-1.5">
+                        <span id="stat-cash-pct" class="text-amber-600">Tunai 0%</span>
+                        <span id="stat-qris-pct" class="text-cyan-600">QRIS 0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden flex">
+                        <div id="stat-cash-bar" class="bg-amber-400 h-full transition-all duration-500" style="width: 0%"></div>
+                        <div id="stat-qris-bar" class="bg-cyan-500 h-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Produk Terlaris Hari Ini -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Produk Terlaris</span>
+                        <span class="p-1.5 bg-amber-100 text-amber-600 rounded-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
+                        </span>
+                    </div>
+                    <p id="stat-top-item-name" class="text-sm font-black text-slate-800 line-clamp-1">Belum ada data</p>
+                    <p id="stat-top-item-detail" class="text-[11px] text-slate-500 font-semibold mt-0.5">0 pcs • Rp 0</p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase">Kategori Teramai</span>
+                    <span id="stat-top-category" class="text-[10px] font-black bg-slate-100 text-primary px-2.5 py-0.5 rounded-full">-</span>
+                </div>
+            </div>
+
+            <!-- 3. Akumulasi Omzet Bulanan & Rata-Rata -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span id="stat-month-label" class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Omzet Bulan Ini</span>
+                        <span class="p-1.5 bg-emerald-100 text-emerald-600 rounded-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                        </span>
+                    </div>
+                    <p id="stat-month-total" class="text-xl font-black text-emerald-600">Rp 0</p>
+                    <p id="stat-month-days" class="text-[11px] text-slate-500 font-medium mt-0.5">Dari 0 hari tercatat</p>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase">Rata-rata / Hari</span>
+                    <span id="stat-daily-avg" class="text-xs font-black text-slate-700">Rp 0</span>
+                </div>
+            </div>
+
+            <!-- 4. Catatan Shift / Operasional Kasir -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Catatan Kasir Harian</span>
+                        <span id="note-saved-badge" class="text-[9px] font-bold text-emerald-600 opacity-0 transition-opacity">Tersimpan</span>
+                    </div>
+                    <textarea id="daily-shift-note" oninput="saveShiftNote()" rows="2" placeholder="Tulis catatan operasional, barang habis, atau info shift hari ini..." 
+                        class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-xs text-slate-700 placeholder:text-slate-400 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition resize-none"></textarea>
+                </div>
+                <div class="mt-2 pt-2 border-t border-slate-100 flex justify-between items-center text-[10px] text-slate-400 font-semibold">
+                    <span>Katalog: <strong id="stat-catalog-count" class="text-slate-600">0</strong> barang</span>
+                    <span>Otomatis tersimpan</span>
                 </div>
             </div>
         </div>
@@ -599,6 +713,7 @@
         let activeCategory = "Semua";
         let searchQuery = "";
         let savedReports = JSON.parse(localStorage.getItem('kantin_reports') || '[]');
+        let transactionLogs = JSON.parse(localStorage.getItem('kopswa_transaction_logs') || '{}');
         let autoSaveTimeout = null;
         let topProductsChart = null;
         let trendChart = null;
@@ -796,6 +911,137 @@
             });
 
             trendChart.update();
+            updateBottomInsights();
+        }
+
+        let noteTimeout = null;
+        function saveShiftNote() {
+            const selectedDate = document.getElementById('headerDate').value;
+            const noteText = document.getElementById('daily-shift-note').value;
+            const notesMap = JSON.parse(localStorage.getItem('kopswa_shift_notes') || '{}');
+            notesMap[selectedDate] = noteText;
+            localStorage.setItem('kopswa_shift_notes', JSON.stringify(notesMap));
+
+            const badge = document.getElementById('note-saved-badge');
+            if (badge) {
+                badge.classList.remove('opacity-0');
+                if (noteTimeout) clearTimeout(noteTimeout);
+                noteTimeout = setTimeout(() => badge.classList.add('opacity-0'), 1500);
+            }
+        }
+
+        function loadShiftNote() {
+            const selectedDate = document.getElementById('headerDate').value;
+            const notesMap = JSON.parse(localStorage.getItem('kopswa_shift_notes') || '{}');
+            const noteEl = document.getElementById('daily-shift-note');
+            if (noteEl) noteEl.value = notesMap[selectedDate] || '';
+        }
+
+        function updateBottomInsights() {
+            const cartList = Object.values(cart);
+            let totalPcs = 0;
+            let totalCashVal = 0;
+            let totalQrisVal = 0;
+            let topItem = null;
+            const categorySales = {};
+
+            cartList.forEach(item => {
+                const c = parseInt(item.cash) || 0;
+                const q = parseInt(item.qris) || 0;
+                const qty = c + q;
+                const val = qty * (parseInt(item.harga) || 0);
+
+                totalPcs += qty;
+                totalCashVal += c * (parseInt(item.harga) || 0);
+                totalQrisVal += q * (parseInt(item.harga) || 0);
+
+                if (qty > 0 && (!topItem || qty > topItem.qty)) {
+                    topItem = { nama: item.nama, qty, val };
+                }
+
+                const master = items.find(i => i.id === item.id);
+                const cat = master ? master.kategori : 'Lainnya';
+                if (qty > 0) {
+                    categorySales[cat] = (categorySales[cat] || 0) + qty;
+                }
+            });
+
+            // 1. Volume & Rasio Pembayaran
+            const pcsEl = document.getElementById('stat-total-pcs');
+            const varEl = document.getElementById('stat-item-variants');
+            if (pcsEl) pcsEl.innerHTML = `${totalPcs} <span class="text-xs font-bold text-slate-400">pcs</span>`;
+            if (varEl) varEl.innerText = `${cartList.filter(i => (i.cash + i.qris) > 0).length} jenis produk terjual`;
+
+            const grand = totalCashVal + totalQrisVal;
+            const cashPct = grand > 0 ? Math.round((totalCashVal / grand) * 100) : 0;
+            const qrisPct = grand > 0 ? 100 - cashPct : 0;
+
+            const cashPctEl = document.getElementById('stat-cash-pct');
+            const qrisPctEl = document.getElementById('stat-qris-pct');
+            const cashBarEl = document.getElementById('stat-cash-bar');
+            const qrisBarEl = document.getElementById('stat-qris-bar');
+            if (cashPctEl) cashPctEl.innerText = `Tunai ${cashPct}%`;
+            if (qrisPctEl) qrisPctEl.innerText = `QRIS ${qrisPct}%`;
+            if (cashBarEl) cashBarEl.style.width = `${cashPct}%`;
+            if (qrisBarEl) qrisBarEl.style.width = `${qrisPct}%`;
+
+            // 2. Produk & Kategori Terlaris
+            const topNameEl = document.getElementById('stat-top-item-name');
+            const topDetailEl = document.getElementById('stat-top-item-detail');
+            const topCatEl = document.getElementById('stat-top-category');
+            if (topNameEl && topDetailEl) {
+                if (topItem) {
+                    topNameEl.innerText = topItem.nama;
+                    topDetailEl.innerText = `${topItem.qty} pcs • ${formatRupiah(topItem.val)}`;
+                } else {
+                    topNameEl.innerText = "Belum ada data";
+                    topDetailEl.innerText = "0 pcs • Rp 0";
+                }
+            }
+            const topCatEntry = Object.entries(categorySales).sort((a, b) => b[1] - a[1])[0];
+            if (topCatEl) topCatEl.innerText = topCatEntry ? `${topCatEntry[0]} (${topCatEntry[1]})` : '-';
+
+            // 3. Akumulasi Omzet Bulan Ini & Rata-rata
+            const selectedDateStr = document.getElementById('headerDate').value;
+            const selectedDate = new Date(selectedDateStr);
+            const targetMonth = selectedDate.getMonth();
+            const targetYear = selectedDate.getFullYear();
+
+            const monthName = selectedDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+            const monthLabelEl = document.getElementById('stat-month-label');
+            if (monthLabelEl) monthLabelEl.innerText = `Omzet ${monthName}`;
+
+            const monthReports = savedReports.filter(r => {
+                const d = new Date(r.date);
+                return d.getMonth() === targetMonth && d.getFullYear() === targetYear && (r.total || 0) > 0;
+            });
+
+            const monthTotal = monthReports.reduce((sum, r) => sum + (parseInt(r.total) || 0), 0);
+            const activeDays = monthReports.length;
+            const dailyAvg = activeDays > 0 ? Math.round(monthTotal / activeDays) : 0;
+
+            const monthTotalEl = document.getElementById('stat-month-total');
+            const monthDaysEl = document.getElementById('stat-month-days');
+            const dailyAvgEl = document.getElementById('stat-daily-avg');
+            if (monthTotalEl) monthTotalEl.innerText = formatRupiah(monthTotal);
+            if (monthDaysEl) monthDaysEl.innerText = `Dari ${activeDays} hari transaksi`;
+            if (dailyAvgEl) dailyAvgEl.innerText = formatRupiah(dailyAvg);
+
+            // 4. Jumlah Katalog
+            const catCountEl = document.getElementById('stat-catalog-count');
+            if (catCountEl) catCountEl.innerText = items.length;
+        }
+
+        function syncWithSavedData() {
+            const selectedDate = document.getElementById('headerDate').value;
+            updateDateDisplay();
+            const reportForDate = savedReports.find(r => r.date === selectedDate);
+            cart = reportForDate ? JSON.parse(JSON.stringify(reportForDate.details)) : {};
+            loadShiftNote();
+            syncLogDateWithHeader();
+            refreshDisplay();
+            updateCharts();
+            updateBottomInsights();
         }
 
         function syncWithSavedData() {
@@ -805,7 +1051,26 @@
             cart = reportForDate ? JSON.parse(JSON.stringify(reportForDate.details)) : {};
             refreshDisplay();
             updateCharts();
+            setTimeout(alignItemsCardWithSidebar, 50);
         }
+
+        function alignItemsCardWithSidebar() {
+            const itemsCard = document.getElementById('items-card');
+            const sidebar = document.querySelector('.sticky-sidebar');
+            if (!itemsCard || !sidebar) return;
+
+            if (window.innerWidth < 1024) {
+                itemsCard.style.removeProperty('--sidebar-target-height');
+                return;
+            }
+
+            const sidebarHeight = sidebar.getBoundingClientRect().height;
+            if (sidebarHeight > 300) {
+                itemsCard.style.setProperty('--sidebar-target-height', `${Math.round(sidebarHeight)}px`);
+            }
+        }
+
+        window.addEventListener('resize', alignItemsCardWithSidebar);
 
         function refreshDisplay() {
             items.sort((a, b) => a.nama.localeCompare(b.nama));
@@ -814,6 +1079,7 @@
             renderItems(categories);
             updateCategoryList(categories);
             renderCart();
+            requestAnimationFrame(alignItemsCardWithSidebar);
         }
 
         function renderTabs(categories) {
@@ -1216,6 +1482,185 @@
             textLines.push(`${diff < 0 ? 'Kurang Bayar  ' : 'Kembalian     '}: ${formatRupiah(Math.abs(diff))}`);
             lastReceiptText = textLines.join('\n');
 
+            // Simpan ke Log Transaksi Harian sesuai tanggal aktif
+            const activeDate = document.getElementById('headerDate').value || new Date().toISOString().split('T')[0];
+            if (!transactionLogs[activeDate]) transactionLogs[activeDate] = [];
+            const logEntry = {
+                id: Date.now().toString(),
+                timeStr,
+                dtFormatted,
+                itemsList: JSON.parse(JSON.stringify(itemsList)),
+                totalQty,
+                total,
+                paid,
+                diff,
+                receiptText: lastReceiptText
+            };
+            transactionLogs[activeDate].unshift(logEntry);
+            localStorage.setItem('kopswa_transaction_logs', JSON.stringify(transactionLogs));
+            const logDateEl = document.getElementById('tx-log-date');
+            if (logDateEl) logDateEl.value = activeDate;
+            populateTransactionTimeOptions(logEntry.id);
+
+            document.getElementById('modalReceipt').classList.add('modal-active');
+        }
+
+        function syncLogDateWithHeader() {
+            const headerDateEl = document.getElementById('headerDate');
+            const logDateEl = document.getElementById('tx-log-date');
+            if (!headerDateEl || !logDateEl) return;
+            if (!logDateEl.value) {
+                logDateEl.value = headerDateEl.value;
+            }
+            populateTransactionTimeOptions();
+        }
+
+        function populateTransactionTimeOptions(selectedLogId = '') {
+            const logDateEl = document.getElementById('tx-log-date');
+            const timeSelect = document.getElementById('tx-log-time');
+            const countEl = document.getElementById('tx-log-count');
+            if (!logDateEl || !timeSelect) return;
+
+            const chosenDate = logDateEl.value || document.getElementById('headerDate').value;
+            const logs = (chosenDate && transactionLogs[chosenDate]) ? transactionLogs[chosenDate] : [];
+
+            if (countEl) countEl.innerText = `${logs.length} struk`;
+
+            if (logs.length === 0) {
+                timeSelect.innerHTML = `<option value="">-- Waktu --</option>`;
+                updateSelectedLogPreview();
+                return;
+            }
+
+            timeSelect.innerHTML = logs.map(log => `
+                <option value="${log.id}" ${selectedLogId && log.id === selectedLogId ? 'selected' : ''}>${log.timeStr}</option>
+            `).join('');
+            updateSelectedLogPreview();
+        }
+
+        function updateSelectedLogPreview() {
+            const logDateEl = document.getElementById('tx-log-date');
+            const timeSelect = document.getElementById('tx-log-time');
+            const metaEl = document.getElementById('tx-log-preview-meta');
+            const totalEl = document.getElementById('tx-log-preview-total');
+            if (!metaEl || !totalEl) return;
+
+            const chosenDate = (logDateEl && logDateEl.value) ? logDateEl.value : document.getElementById('headerDate').value;
+            const chosenId = timeSelect ? timeSelect.value : '';
+            const logs = (chosenDate && transactionLogs[chosenDate]) ? transactionLogs[chosenDate] : [];
+            const log = logs.find(l => l.id === chosenId);
+
+            if (!log) {
+                metaEl.innerText = logs.length === 0 ? "Tidak ada transaksi di tanggal ini" : "Pilih waktu transaksi";
+                totalEl.innerText = "-";
+                return;
+            }
+
+            metaEl.innerText = `${log.totalQty || 0} item • Jam ${log.timeStr}`;
+            totalEl.innerText = formatRupiah(log.total || 0);
+        }
+
+        function openSelectedTransactionLog() {
+            const logDateEl = document.getElementById('tx-log-date');
+            const timeSelect = document.getElementById('tx-log-time');
+            const chosenDate = (logDateEl && logDateEl.value) ? logDateEl.value : document.getElementById('headerDate').value;
+            const chosenId = timeSelect ? timeSelect.value : '';
+
+            if (!chosenDate || !chosenId) {
+                showToast("Pilih tanggal dan waktu transaksi terlebih dahulu", "error");
+                return;
+            }
+
+            const logs = transactionLogs[chosenDate] || [];
+            const log = logs.find(l => l.id === chosenId);
+            if (!log) {
+                showToast("Data transaksi tidak ditemukan", "error");
+                return;
+            }
+
+            reopenTransactionLogData(log);
+        }
+
+        function reopenTransactionLogData(log) {
+            if (!log) return;
+
+            document.getElementById('receipt-datetime').innerText = log.dtFormatted;
+            document.getElementById('print-receipt-datetime').innerText = log.dtFormatted;
+
+            const receiptItemsEl = document.getElementById('receipt-items-list');
+            const printReceiptItemsEl = document.getElementById('print-receipt-items');
+
+            if (log.itemsList && log.itemsList.length > 0) {
+                receiptItemsEl.innerHTML = log.itemsList.map(item => {
+                    const sub = item.harga * item.qty;
+                    return `
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <p class="font-bold text-slate-800">${item.nama}</p>
+                                <p class="text-[10px] text-slate-500">${item.qty} x ${formatRupiah(item.harga)}</p>
+                            </div>
+                            <span class="font-bold text-slate-800 shrink-0">${formatRupiah(sub)}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                printReceiptItemsEl.innerHTML = log.itemsList.map(item => {
+                    const sub = item.harga * item.qty;
+                    return `
+                        <div>
+                            <div class="font-bold text-black break-words">${item.nama}</div>
+                            <div class="flex justify-between text-black">
+                                <span>${item.qty} x ${item.harga.toLocaleString('id-ID')}</span>
+                                <span>${formatRupiah(sub)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                receiptItemsEl.innerHTML = `
+                    <div class="flex justify-between items-center text-slate-600">
+                        <span>Belanja Umum</span>
+                        <span class="font-bold text-slate-800">${formatRupiah(log.total)}</span>
+                    </div>
+                `;
+                printReceiptItemsEl.innerHTML = `
+                    <div class="flex justify-between text-black">
+                        <span>Belanja Umum</span>
+                        <span>${formatRupiah(log.total)}</span>
+                    </div>
+                `;
+            }
+
+            document.getElementById('receipt-total-qty').innerText = `${log.totalQty} pcs`;
+            document.getElementById('receipt-total-amount').innerText = formatRupiah(log.total);
+            document.getElementById('receipt-paid-amount').innerText = formatRupiah(log.paid);
+
+            document.getElementById('print-receipt-qty').innerText = `${log.totalQty} pcs`;
+            document.getElementById('print-receipt-total').innerText = formatRupiah(log.total);
+            document.getElementById('print-receipt-paid').innerText = formatRupiah(log.paid);
+
+            const rChangeLabel = document.getElementById('receipt-change-label');
+            const rChangeAmount = document.getElementById('receipt-change-amount');
+            const pChangeLabel = document.getElementById('print-receipt-change-label');
+            const pChangeAmount = document.getElementById('print-receipt-change-amount');
+
+            if (log.diff < 0) {
+                rChangeLabel.innerText = "KURANG BAYAR";
+                rChangeLabel.parentElement.className = "flex justify-between font-bold text-xs pt-1 border-t border-dashed border-slate-300 text-rose-600";
+                rChangeAmount.innerText = formatRupiah(Math.abs(log.diff));
+
+                pChangeLabel.innerText = "KURANG BAYAR";
+                pChangeAmount.innerText = formatRupiah(Math.abs(log.diff));
+            } else {
+                rChangeLabel.innerText = "KEMBALIAN";
+                rChangeLabel.parentElement.className = "flex justify-between font-bold text-xs pt-1 border-t border-dashed border-slate-300 text-emerald-700";
+                rChangeAmount.innerText = formatRupiah(log.diff);
+
+                pChangeLabel.innerText = "KEMBALIAN";
+                pChangeAmount.innerText = formatRupiah(log.diff);
+            }
+
+            lastReceiptText = log.receiptText || "";
             document.getElementById('modalReceipt').classList.add('modal-active');
         }
 
@@ -1439,8 +1884,14 @@
         function closeResetModal() { document.getElementById('modalReset').classList.remove('modal-active'); }
 
         function confirmResetApp() {
-            cart = {}; 
-            saveDailyReport(false); 
+            cart = {};
+            const activeDate = document.getElementById('headerDate').value;
+            if (activeDate && transactionLogs[activeDate]) {
+                delete transactionLogs[activeDate];
+                localStorage.setItem('kopswa_transaction_logs', JSON.stringify(transactionLogs));
+            }
+            saveDailyReport(false);
+            populateTransactionTimeOptions();
             refreshDisplay();
             closeResetModal();
             showToast("Transaksi hari ini telah direset!");
