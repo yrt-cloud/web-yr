@@ -42,6 +42,7 @@
             #modalBarang,
             #modalReset,
             #modalHistory,
+            #modalPayLaterSettle,
             #toast-container { 
                 display: none !important; 
                 visibility: hidden !important;
@@ -58,15 +59,35 @@
             tfoot tr { page-break-inside: avoid; }
 
             /* Mode Cetak Laporan Harian (Default) */
-            body:not(.printing-receipt) .print-report-only { display: block !important; }
-            body:not(.printing-receipt) .print-receipt-only { display: none !important; }
+            body:not(.printing-receipt):not(.printing-paylater):not(.printing-paylater-slip) .print-report-only { display: block !important; }
+            body:not(.printing-receipt):not(.printing-paylater):not(.printing-paylater-slip) .print-receipt-only,
+            body:not(.printing-receipt):not(.printing-paylater):not(.printing-paylater-slip) .print-paylater-only,
+            body:not(.printing-receipt):not(.printing-paylater):not(.printing-paylater-slip) .print-paylater-slip-only { display: none !important; }
+
+            /* Mode Cetak Laporan Pay Later */
+            body.printing-paylater .print-paylater-only { display: block !important; }
+            body.printing-paylater .print-report-only,
+            body.printing-paylater .print-receipt-only,
+            body.printing-paylater .print-paylater-slip-only { display: none !important; }
+
+            /* Mode Cetak Bukti Transaksi Pay Later per Baris */
+            body.printing-paylater-slip .print-paylater-slip-only {
+                display: block !important;
+                page-break-before: avoid !important;
+                break-before: page !important;
+            }
+            body.printing-paylater-slip .print-report-only,
+            body.printing-paylater-slip .print-receipt-only,
+            body.printing-paylater-slip .print-paylater-only { display: none !important; }
 
             /* Mode Cetak Struk Transaksi Pembeli (Kertas Kasir Swalayan 58mm) */
             body.printing-receipt {
                 width: 58mm !important;
                 max-width: 58mm !important;
             }
-            body.printing-receipt .print-report-only { display: none !important; }
+            body.printing-receipt .print-report-only,
+            body.printing-receipt .print-paylater-only,
+            body.printing-receipt .print-paylater-slip-only { display: none !important; }
             body.printing-receipt .print-receipt-only { 
                 display: block !important; 
                 width: 58mm !important;
@@ -76,7 +97,7 @@
                 box-sizing: border-box !important;
             }
         }
-        .print-only, .print-report-only, .print-receipt-only { display: none; }
+        .print-only, .print-report-only, .print-receipt-only, .print-paylater-only, .print-paylater-slip-only { display: none; }
         .modal-active { display: flex !important; }
         
         ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -122,9 +143,9 @@
 
     <!-- Header -->
     <header class="bg-primary text-white py-3.5 px-4 shadow-md mb-6 no-print sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-3">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-3">
             <!-- Brand & Jam -->
-            <div class="flex items-center gap-3.5 w-full md:w-auto justify-between md:justify-start">
+            <div class="flex items-center gap-3.5 w-full lg:w-auto justify-between lg:justify-start">
                 <div class="flex items-center gap-3">
                     <div class="bg-white p-1.5 rounded-xl shadow-inner overflow-hidden w-12 h-12 flex items-center justify-center shrink-0">
                         <img src="https://api.pax-canvas.com/files/uploaded:pngwing.com%20(1).png" 
@@ -148,9 +169,24 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Navigasi Utama Atas: Kasir (Cash & QRIS) vs Pay Later -->
+            <div class="flex items-center bg-[#08323a] p-1 rounded-xl border border-white/15 w-full sm:w-auto justify-center">
+                <button type="button" id="nav-btn-pos" onclick="switchMainTab('pos')" 
+                    class="flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 bg-secondary text-primary shadow-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                    Kasir (Tunai & QRIS)
+                </button>
+                <button type="button" id="nav-btn-paylater" onclick="switchMainTab('paylater')" 
+                    class="flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 text-white/75 hover:text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                    Pay Later
+                    <span id="nav-paylater-badge" class="bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full hidden">0</span>
+                </button>
+            </div>
             
             <!-- Action Buttons -->
-            <div class="flex flex-wrap gap-2 justify-end items-center w-full md:w-auto">
+            <div class="flex flex-wrap gap-2 justify-end items-center w-full lg:w-auto">
                 <div class="flex bg-[#08323a] rounded-xl p-1 gap-1 border border-white/10">
                     <button onclick="exportData()" title="Backup Data" class="p-2 hover:bg-primary rounded-lg text-secondary transition">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
@@ -167,14 +203,17 @@
                 <button onclick="saveDailyReport(true)" class="bg-emerald-500 hover:bg-emerald-400 px-3.5 py-2 rounded-xl transition text-xs font-bold text-white shadow-sm">
                     Simpan
                 </button>
-                <button onclick="printDailyReport()" class="bg-secondary text-primary hover:brightness-105 px-3.5 py-2 rounded-xl transition text-xs font-black shadow-sm">
+                <button onclick="printActiveView()" class="bg-secondary text-primary hover:brightness-105 px-3.5 py-2 rounded-xl transition text-xs font-black shadow-sm">
                     Print PDF
                 </button>
             </div>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 space-y-6">
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 1: KASIR UTAMA (TUNAI & QRIS)                                 -->
+    <!-- ===================================================================== -->
+    <main id="view-pos" class="max-w-7xl mx-auto px-4 space-y-6">
         
         <!-- Area Kerja Utama (Kiri: Daftar Barang, Kanan: Kasir & Ringkasan) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -458,6 +497,228 @@
 
     </main>
 
+    <!-- ===================================================================== -->
+    <!-- HALAMAN 2: PAY LATER (TERPISAH DARI TABEL CASH & QRIS)                 -->
+    <!-- ===================================================================== -->
+    <section id="view-paylater" class="max-w-7xl mx-auto px-4 space-y-6 hidden no-print">
+        
+        <!-- Ringkasan Atas Pay Later -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-primary p-5 rounded-2xl shadow-md text-white relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/5 rounded-full pointer-events-none"></div>
+                <span class="text-[10px] font-black uppercase tracking-widest text-white/70 block">Total Tagihan Belum Lunas</span>
+                <p id="pl-stat-unpaid-total" class="text-2xl sm:text-3xl font-black text-secondary mt-1.5">Rp 0</p>
+                <p id="pl-stat-unpaid-count" class="text-[11px] text-white/70 font-semibold mt-1">0 transaksi aktif</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 flex flex-col justify-between">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 block">Sudah Dilunasi</span>
+                    <p id="pl-stat-paid-total" class="text-2xl font-black text-emerald-600 mt-1.5">Rp 0</p>
+                </div>
+                <p id="pl-stat-paid-count" class="text-[11px] text-slate-500 font-semibold mt-2 pt-2 border-t border-slate-100">0 transaksi selesai</p>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 flex flex-col justify-between">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 block">Total Pengambil Aktif</span>
+                    <p id="pl-stat-borrowers" class="text-2xl font-black text-slate-800 mt-1.5">0 <span class="text-xs font-bold text-slate-400">orang</span></p>
+                </div>
+                <p class="text-[11px] text-slate-500 font-medium mt-2 pt-2 border-t border-slate-100">Pelunasan otomatis masuk laporan kasir</p>
+            </div>
+        </div>
+
+        <!-- Grid Form Input Pay Later & Tabel Daftar Pay Later -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Kolom Kiri (4 Kolom): Form Input Pengambilan Pay Later -->
+            <div class="lg:col-span-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/60 sticky-sidebar">
+                <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <h2 class="text-xs font-black text-slate-800 uppercase tracking-wider">Catat Pay Later Baru</h2>
+                    </div>
+                    <button type="button" onclick="resetPayLaterForm()" class="text-[10px] text-rose-500 hover:underline font-bold uppercase">Reset Form</button>
+                </div>
+
+                <form id="formPayLater" onsubmit="submitPayLater(event)" class="space-y-3.5">
+                    <!-- 1. Nama Pengambil -->
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Nama Pengambil *</label>
+                        <input type="text" id="pl-nama-pengambil" list="borrowerSuggestions" required placeholder="Contoh: Budi / Ibu Siti" 
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition">
+                        <datalist id="borrowerSuggestions"></datalist>
+                    </div>
+
+                    <!-- 2. Tanggal Ambil & Rencana Tanggal Pembayaran -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Tanggal Ambil *</label>
+                            <input type="date" id="pl-tgl-ambil" required 
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Tgl Pembayaran</label>
+                            <input type="date" id="pl-tgl-bayar" 
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition">
+                        </div>
+                    </div>
+
+                    <!-- 3. Input Barang (Pilih dari Katalog yang Ada atau Ketik Barang Baru) -->
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2.5">
+                        <div class="flex justify-between items-center">
+                            <label class="text-[10px] font-black text-primary uppercase tracking-wider">Pilih / Input Barang *</label>
+                            <span id="pl-item-status-badge" class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Pilih Katalog / Ketik Baru</span>
+                        </div>
+
+                        <div>
+                            <input type="text" id="pl-nama-barang" list="plBarangCatalogList" oninput="handlePayLaterItemInput()" 
+                                placeholder="Ketik atau pilih nama barang..." 
+                                class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-primary/20 transition">
+                            <datalist id="plBarangCatalogList"></datalist>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">Harga Satuan (Rp)</label>
+                                <input type="number" id="pl-harga-barang" min="0" oninput="updatePayLaterSubtotalPreview()" placeholder="0" 
+                                    class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-black text-slate-800 outline-none focus:ring-2 focus:ring-primary/20 transition">
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">Kuantiti (Qty)</label>
+                                <div class="inline-flex items-center w-full bg-white p-0.5 rounded-xl border border-slate-200">
+                                    <button type="button" onclick="stepPayLaterQty(-1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-xs flex items-center justify-center transition">-</button>
+                                    <input type="number" id="pl-qty-barang" min="1" value="1" oninput="updatePayLaterSubtotalPreview()" 
+                                        class="w-full text-center bg-transparent text-xs font-black text-primary outline-none">
+                                    <button type="button" onclick="stepPayLaterQty(1)" class="w-7 h-7 rounded-lg bg-primary text-secondary hover:brightness-110 font-black text-xs flex items-center justify-center transition">+</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Opsi Simpan Barang Baru ke Katalog Utama jika belum ada -->
+                        <div id="pl-new-item-options" class="hidden pt-2 border-t border-slate-200/80 space-y-2">
+                            <label class="flex items-center gap-2 cursor-pointer text-[11px] font-bold text-slate-700">
+                                <input type="checkbox" id="pl-save-to-catalog" checked class="rounded text-primary focus:ring-primary">
+                                <span>Simpan barang baru ini ke katalog toko</span>
+                            </label>
+                            <div id="pl-new-cat-wrapper">
+                                <input type="text" id="pl-kategori-baru" list="categoryList" placeholder="Kategori (misal: Snack / Minuman)" 
+                                    class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 outline-none">
+                            </div>
+                        </div>
+
+                        <!-- Tombol Tambah Item ke Keranjang Pengambilan Ini -->
+                        <button type="button" onclick="addPayLaterDraftItem()" class="w-full py-2 bg-[#155e6d] hover:bg-[#1a7486] text-white rounded-xl font-black text-[11px] uppercase tracking-wider transition flex items-center justify-center gap-1.5 shadow-xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
+                            Tambah Item Pengambilan
+                        </button>
+                    </div>
+
+                    <!-- Daftar Barang Sementara dalam 1 Kali Pengambilan -->
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Item Pengambilan Saat Ini</span>
+                            <span id="pl-draft-count" class="text-[10px] font-black bg-primary/10 text-primary px-2 py-0.5 rounded-full">0 item</span>
+                        </div>
+                        <div id="pl-draft-items-list" class="bg-slate-50 border border-slate-200/80 rounded-xl p-2 max-h-36 overflow-y-auto space-y-1.5">
+                            <p class="text-[11px] text-slate-400 text-center py-2 font-medium">Belum ada item ditambahkan</p>
+                        </div>
+                    </div>
+
+                    <!-- Preview Total Tagihan -->
+                    <div class="flex justify-between items-center bg-primary/5 border border-primary/15 px-3.5 py-2.5 rounded-xl">
+                        <span class="text-[10px] font-black uppercase text-primary">Total Tagihan Pengambilan</span>
+                        <span id="pl-preview-total" class="text-base font-black text-primary">Rp 0</span>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 bg-primary text-secondary hover:brightness-110 rounded-xl font-black text-xs uppercase tracking-wider shadow-sm transition flex items-center justify-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                        Simpan ke Arsip Pay Later
+                    </button>
+                </form>
+            </div>
+
+            <!-- Kolom Kanan (8 Kolom): Tabel Terpisah Data Pay Later -->
+            <div class="lg:col-span-8 space-y-4">
+                <!-- Filter & Pencarian Pay Later -->
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/60 flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                        <button type="button" id="pl-filter-all" onclick="setPayLaterFilter('all')" class="px-3 py-1.5 rounded-xl text-[11px] font-black bg-primary text-secondary transition">Semua</button>
+                        <button type="button" id="pl-filter-unpaid" onclick="setPayLaterFilter('unpaid')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Belum Lunas</button>
+                        <button type="button" id="pl-filter-paid" onclick="setPayLaterFilter('paid')" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Lunas</button>
+                    </div>
+
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" id="pl-search-input" oninput="renderPayLaterTable()" placeholder="Cari nama pengambil / barang..." 
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                    </div>
+                </div>
+
+                <!-- Tabel Pay Later -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-primary text-white text-[10px] font-black uppercase tracking-wider">
+                                    <th class="py-3 px-3.5">Nama Pengambil</th>
+                                    <th class="py-3 px-3">Tgl Ambil</th>
+                                    <th class="py-3 px-3">Barang</th>
+                                    <th class="py-3 px-2.5 text-center">Qty</th>
+                                    <th class="py-3 px-3 text-right">Total</th>
+                                    <th class="py-3 px-3">Tgl Pembayaran</th>
+                                    <th class="py-3 px-3 text-center">Status & Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paylater-table-body" class="divide-y divide-slate-100 text-xs">
+                                <!-- Diisi oleh JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Modal Pelunasan Pay Later -->
+    <div id="modalPayLaterSettle" class="fixed inset-0 bg-primary/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+            <div class="bg-primary p-4 text-white flex justify-between items-center">
+                <h3 class="font-black text-secondary uppercase tracking-wider text-sm">Konfirmasi Pelunasan</h3>
+                <button onclick="closePayLaterSettleModal()" class="text-2xl leading-none hover:text-secondary transition">&times;</button>
+            </div>
+            <form onsubmit="confirmPayLaterSettle(event)" class="p-5 space-y-4">
+                <input type="hidden" id="settle-pl-id">
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-1">
+                    <p id="settle-pl-borrower" class="text-sm font-black text-slate-800">-</p>
+                    <p id="settle-pl-item" class="text-xs font-semibold text-slate-500">-</p>
+                    <p id="settle-pl-amount" class="text-base font-black text-primary pt-1">Rp 0</p>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Tanggal Pembayaran *</label>
+                    <input type="date" id="settle-pl-date" required 
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Metode Pembayaran Pelunasan</label>
+                    <select id="settle-pl-method" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:bg-white focus:ring-2 focus:ring-primary/20 transition">
+                        <option value="cash">Tunai (Cash) - Masuk Laporan Hari Bayar</option>
+                        <option value="qris">QRIS - Masuk Laporan Hari Bayar</option>
+                        <option value="none">Tandai Lunas Saja (Tanpa Tambah ke Kasir)</option>
+                    </select>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closePayLaterSettleModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-600 rounded-xl font-bold text-xs hover:bg-slate-200 transition">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-emerald-600 text-white rounded-xl font-black text-xs hover:bg-emerald-500 transition">LUNASI SEKARANG</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal Pop-Up Struk Transaksi Pembeli -->
     <div id="modalReceipt" class="fixed inset-0 bg-primary/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4 no-print">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col">
@@ -626,6 +887,93 @@
         </table>
     </div>
 
+    <!-- Template Cetak PDF Laporan Pay Later -->
+    <div class="print-paylater-only p-8">
+        <div class="text-center mb-6">
+            <h1 class="text-2xl font-black uppercase" style="color:#0c4651">Daftar Catatan Pay Later - Toko Kopswa</h1>
+            <p id="print-paylater-date" class="font-bold text-gray-600 mt-1"></p>
+        </div>
+        <table class="w-full border-collapse border-2 border-black text-xs">
+            <thead>
+                <tr class="bg-gray-100">
+                    <th class="border border-black p-2 text-left">NAMA PENGAMBIL</th>
+                    <th class="border border-black p-2 text-center">TGL AMBIL</th>
+                    <th class="border border-black p-2 text-left">BARANG</th>
+                    <th class="border border-black p-2 text-center">QTY</th>
+                    <th class="border border-black p-2 text-right">TOTAL</th>
+                    <th class="border border-black p-2 text-center">TGL BAYAR</th>
+                    <th class="border border-black p-2 text-center">STATUS</th>
+                </tr>
+            </thead>
+            <tbody id="print-paylater-body"></tbody>
+            <tfoot>
+                <tr class="font-black bg-gray-200">
+                    <td colspan="4" class="border border-black p-2.5 text-right">TOTAL BELUM LUNAS</td>
+                    <td id="print-paylater-unpaid" class="border border-black p-2.5 text-right"></td>
+                    <td colspan="2" class="border border-black p-2.5"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <!-- Template Cetak Bukti Transaksi Pay Later per Pengambil -->
+    <div class="print-paylater-slip-only p-8">
+        <div class="max-w-xl mx-auto border-2 border-black p-6">
+            <div class="text-center border-b-2 border-black pb-4 mb-4">
+                <h1 class="text-xl font-black uppercase" style="color:#0c4651">Bukti Transaksi Pay Later - Toko Kopswa</h1>
+                <p id="slip-pl-id" class="text-xs font-bold text-gray-600 mt-1">ID: -</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs mb-4 bg-gray-50 p-3 border border-black">
+                <div>
+                    <span class="block text-[10px] font-bold uppercase text-gray-500">Nama Pengambil</span>
+                    <span id="slip-pl-borrower" class="text-sm font-black text-black">-</span>
+                </div>
+                <div class="text-right">
+                    <span class="block text-[10px] font-bold uppercase text-gray-500">Status Transparansi</span>
+                    <span id="slip-pl-status" class="inline-block px-2.5 py-0.5 border-2 border-black font-black text-xs uppercase">-</span>
+                </div>
+                <div>
+                    <span class="block text-[10px] font-bold uppercase text-gray-500">Tanggal Ambil</span>
+                    <span id="slip-pl-take-date" class="font-bold text-black">-</span>
+                </div>
+                <div class="text-right">
+                    <span class="block text-[10px] font-bold uppercase text-gray-500">Tanggal Pembayaran</span>
+                    <span id="slip-pl-pay-date" class="font-bold text-black">-</span>
+                </div>
+            </div>
+
+            <table class="w-full border-collapse border border-black text-xs mb-4">
+                <thead>
+                    <tr class="bg-gray-100">
+                        <th class="border border-black p-2 text-left">NAMA BARANG</th>
+                        <th class="border border-black p-2 text-center">QTY</th>
+                        <th class="border border-black p-2 text-right">HARGA SATUAN</th>
+                        <th class="border border-black p-2 text-right">SUBTOTAL</th>
+                    </tr>
+                </thead>
+                <tbody id="slip-pl-items-body"></tbody>
+                <tfoot>
+                    <tr class="font-black bg-gray-100">
+                        <td colspan="3" class="border border-black p-2.5 text-right">TOTAL TAGIHAN</td>
+                        <td id="slip-pl-total" class="border border-black p-2.5 text-right">Rp 0</td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <div class="flex justify-between items-end pt-4 border-t border-dashed border-black text-xs">
+                <div>
+                    <p id="slip-pl-note" class="font-bold text-gray-700">-</p>
+                    <p id="slip-pl-printed-at" class="text-[10px] text-gray-500 mt-1">-</p>
+                </div>
+                <div class="text-center w-40">
+                    <p class="text-[10px] font-bold uppercase mb-10">Kasir / Petugas Kopswa</p>
+                    <p class="border-t border-black pt-1 font-bold text-[11px]">( ___________________ )</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Template Cetak PDF Struk Transaksi Pembeli (Kertas Kasir 58mm) -->
     <div class="print-receipt-only">
         <div class="w-full font-mono-struk text-black text-[10px] leading-snug">
@@ -711,9 +1059,13 @@
         let calcItems = {};
         let lastReceiptText = "";
         let activeCategory = "Semua";
+        let activeMainTab = "pos";
+        let payLaterFilter = "all";
         let searchQuery = "";
         let savedReports = JSON.parse(localStorage.getItem('kantin_reports') || '[]');
         let transactionLogs = JSON.parse(localStorage.getItem('kopswa_transaction_logs') || '{}');
+        let payLaterRecords = JSON.parse(localStorage.getItem('kopswa_paylater_records') || '[]');
+        let payLaterDraftItems = [];
         let autoSaveTimeout = null;
         let topProductsChart = null;
         let trendChart = null;
@@ -722,14 +1074,576 @@
             return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
         }
 
+        function formatShortDate(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
         function init() {
             const today = new Date().toISOString().split('T')[0];
             const dateInput = document.getElementById('headerDate');
             if (dateInput) dateInput.value = today;
+
+            const plDateInput = document.getElementById('pl-tgl-ambil');
+            if (plDateInput) plDateInput.value = today;
+
             syncWithSavedData();
             initCharts();
+            updatePayLaterCatalogList();
+            renderPayLaterTable();
         }
 
+        // =====================================================================
+        // NAVIGASI TAB ATAS (KASIR VS PAY LATER)
+        // =====================================================================
+        function switchMainTab(tab) {
+            activeMainTab = tab;
+            const posView = document.getElementById('view-pos');
+            const plView = document.getElementById('view-paylater');
+            const btnPos = document.getElementById('nav-btn-pos');
+            const btnPl = document.getElementById('nav-btn-paylater');
+
+            if (tab === 'pos') {
+                posView.classList.remove('hidden');
+                plView.classList.add('hidden');
+                btnPos.className = "flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 bg-secondary text-primary shadow-xs";
+                btnPl.className = "flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 text-white/75 hover:text-white";
+                setTimeout(alignItemsCardWithSidebar, 50);
+            } else {
+                posView.classList.add('hidden');
+                plView.classList.remove('hidden');
+                btnPl.className = "flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 bg-secondary text-primary shadow-xs";
+                btnPos.className = "flex-1 sm:flex-initial px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 text-white/75 hover:text-white";
+                updatePayLaterCatalogList();
+                renderPayLaterTable();
+            }
+        }
+
+        function printActiveView() {
+            if (activeMainTab === 'paylater') {
+                printPayLaterReport();
+            } else {
+                printDailyReport();
+            }
+        }
+
+        // =====================================================================
+        // LOGIKA PAY LATER
+        // =====================================================================
+        function updatePayLaterCatalogList() {
+            const listEl = document.getElementById('plBarangCatalogList');
+            if (listEl) {
+                listEl.innerHTML = items.map(item => `<option value="${item.nama}">${formatRupiah(item.harga)} (${item.kategori})</option>`).join('');
+            }
+            const borrowerListEl = document.getElementById('borrowerSuggestions');
+            if (borrowerListEl) {
+                const uniqueBorrowers = [...new Set(payLaterRecords.map(r => r.borrower.trim()).filter(Boolean))];
+                borrowerListEl.innerHTML = uniqueBorrowers.map(name => `<option value="${name}">`).join('');
+            }
+        }
+
+        function handlePayLaterItemInput() {
+            const nameInput = document.getElementById('pl-nama-barang').value.trim();
+            const priceInput = document.getElementById('pl-harga-barang');
+            const badge = document.getElementById('pl-item-status-badge');
+            const newItemOpts = document.getElementById('pl-new-item-options');
+
+            if (!nameInput) {
+                badge.innerText = "Pilih Katalog / Ketik Baru";
+                badge.className = "text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600";
+                newItemOpts.classList.add('hidden');
+                updatePayLaterSubtotalPreview();
+                return;
+            }
+
+            const matchedItem = items.find(i => i.nama.toLowerCase() === nameInput.toLowerCase());
+            if (matchedItem) {
+                priceInput.value = matchedItem.harga;
+                badge.innerText = `Katalog (${matchedItem.kategori})`;
+                badge.className = "text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700";
+                newItemOpts.classList.add('hidden');
+            } else {
+                badge.innerText = "Barang Baru";
+                badge.className = "text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-700";
+                newItemOpts.classList.remove('hidden');
+            }
+            updatePayLaterSubtotalPreview();
+        }
+
+        function stepPayLaterQty(delta) {
+            const qtyEl = document.getElementById('pl-qty-barang');
+            if (!qtyEl) return;
+            const current = parseInt(qtyEl.value) || 1;
+            qtyEl.value = Math.max(1, current + delta);
+            updatePayLaterSubtotalPreview();
+        }
+
+        function updatePayLaterSubtotalPreview() {
+            const draftTotal = payLaterDraftItems.reduce((sum, it) => sum + (it.price * it.qty), 0);
+            const totalEl = document.getElementById('pl-preview-total');
+            if (totalEl) totalEl.innerText = formatRupiah(draftTotal);
+        }
+
+        function renderPayLaterDraftItems() {
+            const listEl = document.getElementById('pl-draft-items-list');
+            const countEl = document.getElementById('pl-draft-count');
+            if (countEl) {
+                const totalPcs = payLaterDraftItems.reduce((sum, it) => sum + it.qty, 0);
+                countEl.innerText = `${payLaterDraftItems.length} jenis (${totalPcs} pcs)`;
+            }
+            if (!listEl) return;
+
+            if (payLaterDraftItems.length === 0) {
+                listEl.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-2 font-medium">Belum ada item ditambahkan</p>`;
+            } else {
+                listEl.innerHTML = payLaterDraftItems.map((it, index) => `
+                    <div class="flex justify-between items-center bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/70 gap-2 text-[11px]">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-bold text-slate-800 truncate">${it.itemName}</p>
+                            <p class="text-[10px] text-slate-500 font-semibold">${it.qty} x ${formatRupiah(it.price)} = <span class="text-primary font-black">${formatRupiah(it.price * it.qty)}</span></p>
+                        </div>
+                        <button type="button" onclick="removePayLaterDraftItem(${index})" title="Hapus item" class="w-5 h-5 rounded-md bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white font-black text-xs flex items-center justify-center shrink-0 transition">&times;</button>
+                    </div>
+                `).join('');
+            }
+            updatePayLaterSubtotalPreview();
+        }
+
+        function addPayLaterDraftItem() {
+            const itemName = document.getElementById('pl-nama-barang').value.trim();
+            const price = parseInt(document.getElementById('pl-harga-barang').value) || 0;
+            const qty = parseInt(document.getElementById('pl-qty-barang').value) || 0;
+
+            if (!itemName) {
+                showToast("Masukkan atau pilih nama barang terlebih dahulu!", "error");
+                return;
+            }
+            if (price <= 0) {
+                showToast("Masukkan harga satuan barang yang valid!", "error");
+                return;
+            }
+            if (qty <= 0) {
+                showToast("Kuantiti barang minimal 1!", "error");
+                return;
+            }
+
+            let matchedItem = items.find(i => i.nama.toLowerCase() === itemName.toLowerCase());
+            if (!matchedItem) {
+                const saveToCatalog = document.getElementById('pl-save-to-catalog')?.checked;
+                if (saveToCatalog) {
+                    const newCat = (document.getElementById('pl-kategori-baru')?.value || '').trim() || 'Lainnya';
+                    const newMaster = {
+                        id: Date.now().toString() + '_' + Math.floor(Math.random() * 1000),
+                        nama: itemName,
+                        harga: price,
+                        kategori: newCat
+                    };
+                    items.push(newMaster);
+                    localStorage.setItem('kantin_master_items', JSON.stringify(items));
+                    matchedItem = newMaster;
+                    refreshDisplay();
+                    updatePayLaterCatalogList();
+                }
+            }
+
+            const finalName = matchedItem ? matchedItem.nama : itemName;
+            const finalItemId = matchedItem ? matchedItem.id : null;
+
+            const existingIdx = payLaterDraftItems.findIndex(d => d.itemName.toLowerCase() === finalName.toLowerCase() && d.price === price);
+            if (existingIdx > -1) {
+                payLaterDraftItems[existingIdx].qty += qty;
+            } else {
+                payLaterDraftItems.push({
+                    itemId: finalItemId,
+                    itemName: finalName,
+                    price,
+                    qty
+                });
+            }
+
+            // Kosongkan input item agar siap menambah barang berikutnya dalam pengambilan yang sama
+            document.getElementById('pl-nama-barang').value = '';
+            document.getElementById('pl-harga-barang').value = '';
+            document.getElementById('pl-qty-barang').value = '1';
+            if (document.getElementById('pl-kategori-baru')) document.getElementById('pl-kategori-baru').value = '';
+            document.getElementById('pl-new-item-options').classList.add('hidden');
+            const badge = document.getElementById('pl-item-status-badge');
+            badge.innerText = "Pilih Katalog / Ketik Baru";
+            badge.className = "text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600";
+
+            renderPayLaterDraftItems();
+            showToast(`${finalName} (x${qty}) masuk daftar pengambilan`);
+        }
+
+        function removePayLaterDraftItem(index) {
+            if (index < 0 || index >= payLaterDraftItems.length) return;
+            payLaterDraftItems.splice(index, 1);
+            renderPayLaterDraftItems();
+        }
+
+        function resetPayLaterForm() {
+            const today = document.getElementById('headerDate').value || new Date().toISOString().split('T')[0];
+            document.getElementById('pl-nama-pengambil').value = '';
+            document.getElementById('pl-tgl-ambil').value = today;
+            document.getElementById('pl-tgl-bayar').value = '';
+            document.getElementById('pl-nama-barang').value = '';
+            document.getElementById('pl-harga-barang').value = '';
+            document.getElementById('pl-qty-barang').value = '1';
+            if (document.getElementById('pl-kategori-baru')) document.getElementById('pl-kategori-baru').value = '';
+            document.getElementById('pl-new-item-options').classList.add('hidden');
+            const badge = document.getElementById('pl-item-status-badge');
+            badge.innerText = "Pilih Katalog / Ketik Baru";
+            badge.className = "text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600";
+            payLaterDraftItems = [];
+            renderPayLaterDraftItems();
+        }
+
+        function submitPayLater(e) {
+            e.preventDefault();
+            const borrower = document.getElementById('pl-nama-pengambil').value.trim();
+            const takeDate = document.getElementById('pl-tgl-ambil').value;
+            const payDate = document.getElementById('pl-tgl-bayar').value || '';
+
+            if (!borrower || !takeDate) {
+                showToast("Mohon lengkapi nama pengambil dan tanggal ambil!", "error");
+                return;
+            }
+
+            const pendingName = document.getElementById('pl-nama-barang').value.trim();
+            const pendingPrice = parseInt(document.getElementById('pl-harga-barang').value) || 0;
+            const pendingQty = parseInt(document.getElementById('pl-qty-barang').value) || 0;
+            if (pendingName && pendingPrice > 0 && pendingQty > 0) {
+                addPayLaterDraftItem();
+            }
+
+            if (payLaterDraftItems.length === 0) {
+                showToast("Tambahkan minimal 1 item barang pengambilan terlebih dahulu!", "error");
+                return;
+            }
+
+            const totalBatch = payLaterDraftItems.reduce((sum, it) => sum + (it.price * it.qty), 0);
+            const totalQtyBatch = payLaterDraftItems.reduce((sum, it) => sum + it.qty, 0);
+            const savedItemCount = payLaterDraftItems.length;
+
+            const newRecord = {
+                id: 'pl_' + Date.now(),
+                borrower,
+                takeDate,
+                payDate,
+                items: JSON.parse(JSON.stringify(payLaterDraftItems)),
+                itemName: payLaterDraftItems.map(it => `${it.itemName} (${it.qty}x)`).join(', '),
+                qty: totalQtyBatch,
+                total: totalBatch,
+                status: 'unpaid',
+                paidMethod: ''
+            };
+
+            payLaterRecords.unshift(newRecord);
+            localStorage.setItem('kopswa_paylater_records', JSON.stringify(payLaterRecords));
+
+            resetPayLaterForm();
+            updatePayLaterCatalogList();
+            renderPayLaterTable();
+            showToast(`Pengambilan Pay Later ${borrower} (${savedItemCount} jenis barang) tersimpan ke arsip!`);
+        }
+
+        function setPayLaterFilter(filter) {
+            payLaterFilter = filter;
+            const filters = ['all', 'unpaid', 'paid'];
+            filters.forEach(f => {
+                const btn = document.getElementById(`pl-filter-${f}`);
+                if (!btn) return;
+                if (f === filter) {
+                    btn.className = "px-3 py-1.5 rounded-xl text-[11px] font-black bg-primary text-secondary transition";
+                } else {
+                    btn.className = "px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition";
+                }
+            });
+            renderPayLaterTable();
+        }
+
+        function updatePayLaterPayDateInline(id, newDate) {
+            const idx = payLaterRecords.findIndex(r => r.id === id);
+            if (idx === -1) return;
+            payLaterRecords[idx].payDate = newDate;
+            localStorage.setItem('kopswa_paylater_records', JSON.stringify(payLaterRecords));
+            showToast("Tanggal pembayaran diperbarui");
+        }
+
+        function openPayLaterSettleModal(id) {
+            const rec = payLaterRecords.find(r => r.id === id);
+            if (!rec) return;
+            const detailText = (rec.items && rec.items.length > 0)
+                ? rec.items.map(it => `${it.itemName} (${it.qty}x @${formatRupiah(it.price)})`).join(', ')
+                : `${rec.itemName} (${rec.qty} pcs)`;
+            document.getElementById('settle-pl-id').value = rec.id;
+            document.getElementById('settle-pl-borrower').innerText = rec.borrower;
+            document.getElementById('settle-pl-item').innerText = detailText;
+            document.getElementById('settle-pl-amount').innerText = formatRupiah(rec.total);
+            document.getElementById('settle-pl-date').value = rec.payDate || document.getElementById('headerDate').value || new Date().toISOString().split('T')[0];
+            document.getElementById('modalPayLaterSettle').classList.add('modal-active');
+        }
+
+        function closePayLaterSettleModal() {
+            document.getElementById('modalPayLaterSettle').classList.remove('modal-active');
+        }
+
+        function addPaidItemToReportDate(targetDate, itemName, price, qty, method) {
+            let targetItem = items.find(i => i.nama.toLowerCase() === itemName.toLowerCase());
+            if (!targetItem) {
+                targetItem = {
+                    id: 'pl_item_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                    nama: itemName,
+                    harga: price,
+                    kategori: 'Pay Later'
+                };
+                items.push(targetItem);
+                localStorage.setItem('kantin_master_items', JSON.stringify(items));
+            }
+
+            const activeHeaderDate = document.getElementById('headerDate').value;
+            if (targetDate === activeHeaderDate) {
+                if (!cart[targetItem.id]) {
+                    cart[targetItem.id] = { id: targetItem.id, nama: targetItem.nama, harga: targetItem.harga, cash: 0, qris: 0 };
+                }
+                cart[targetItem.id][method] += qty;
+                saveDailyReport(false);
+                refreshDisplay();
+            } else {
+                const repIdx = savedReports.findIndex(r => r.date === targetDate);
+                let repDetails = repIdx > -1 ? JSON.parse(JSON.stringify(savedReports[repIdx].details)) : {};
+                if (!repDetails[targetItem.id]) {
+                    repDetails[targetItem.id] = { id: targetItem.id, nama: targetItem.nama, harga: targetItem.harga, cash: 0, qris: 0 };
+                }
+                repDetails[targetItem.id][method] += qty;
+                const repTotal = Object.values(repDetails).reduce((sum, it) => sum + ((it.cash + it.qris) * it.harga), 0);
+                if (repIdx > -1) savedReports[repIdx] = { date: targetDate, total: repTotal, details: repDetails };
+                else savedReports.push({ date: targetDate, total: repTotal, details: repDetails });
+                localStorage.setItem('kantin_reports', JSON.stringify(savedReports));
+            }
+        }
+
+        function confirmPayLaterSettle(e) {
+            e.preventDefault();
+            const id = document.getElementById('settle-pl-id').value;
+            const paidDate = document.getElementById('settle-pl-date').value;
+            const method = document.getElementById('settle-pl-method').value;
+
+            const idx = payLaterRecords.findIndex(r => r.id === id);
+            if (idx === -1) return;
+
+            const rec = payLaterRecords[idx];
+            rec.status = 'paid';
+            rec.payDate = paidDate;
+            rec.paidMethod = method;
+            localStorage.setItem('kopswa_paylater_records', JSON.stringify(payLaterRecords));
+
+            // Jika dipilih masuk ke laporan Cash/QRIS pada tanggal bayar
+            if (method === 'cash' || method === 'qris') {
+                if (rec.items && rec.items.length > 0) {
+                    rec.items.forEach(it => {
+                        addPaidItemToReportDate(paidDate, it.itemName, it.price, it.qty, method);
+                    });
+                } else {
+                    const unitPrice = rec.qty > 0 ? Math.round(rec.total / rec.qty) : rec.total;
+                    addPaidItemToReportDate(paidDate, rec.itemName, unitPrice, rec.qty || 1, method);
+                }
+            }
+
+            closePayLaterSettleModal();
+            renderPayLaterTable();
+            showToast(`Tagihan ${rec.borrower} telah dilunasi!`);
+        }
+
+        function deletePayLaterRecord(id) {
+            payLaterRecords = payLaterRecords.filter(r => r.id !== id);
+            localStorage.setItem('kopswa_paylater_records', JSON.stringify(payLaterRecords));
+            renderPayLaterTable();
+            showToast("Catatan Pay Later dihapus");
+        }
+
+        function printPayLaterSlip(id) {
+            const rec = payLaterRecords.find(r => r.id === id);
+            if (!rec) {
+                showToast("Data transaksi Pay Later tidak ditemukan", "error");
+                return;
+            }
+
+            const isPaid = rec.status === 'paid';
+            const statusText = isPaid ? 'LUNAS' : 'BELUM LUNAS';
+
+            document.getElementById('slip-pl-id').innerText = `No. Bukti: ${rec.id}`;
+            document.getElementById('slip-pl-borrower').innerText = rec.borrower || '-';
+            document.getElementById('slip-pl-status').innerText = statusText;
+            document.getElementById('slip-pl-take-date').innerText = formatShortDate(rec.takeDate);
+            document.getElementById('slip-pl-pay-date').innerText = rec.payDate ? formatShortDate(rec.payDate) : (isPaid ? 'Terbayar' : 'Belum Dibayar');
+            document.getElementById('slip-pl-total').innerText = formatRupiah(rec.total || 0);
+
+            const methodLabel = rec.paidMethod === 'cash' ? 'Tunai (Cash)' : (rec.paidMethod === 'qris' ? 'QRIS' : 'Non-Kasir');
+            document.getElementById('slip-pl-note').innerText = isPaid
+                ? `Keterangan: Tagihan telah LUNAS (${methodLabel}).`
+                : `Keterangan: Tagihan BELUM LUNAS / Masih dalam tanggungan Pay Later.`;
+            document.getElementById('slip-pl-printed-at').innerText = `Dicetak: ${new Date().toLocaleString('id-ID')}`;
+
+            const slipBody = document.getElementById('slip-pl-items-body');
+            if (rec.items && rec.items.length > 0) {
+                slipBody.innerHTML = rec.items.map(it => {
+                    const qty = parseInt(it.qty) || 1;
+                    const price = parseInt(it.price) || 0;
+                    return `
+                        <tr>
+                            <td class="border border-black p-2 font-bold">${it.itemName}</td>
+                            <td class="border border-black p-2 text-center">${qty}</td>
+                            <td class="border border-black p-2 text-right">${formatRupiah(price)}</td>
+                            <td class="border border-black p-2 text-right font-bold">${formatRupiah(qty * price)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                const qty = parseInt(rec.qty) || 1;
+                const unitPrice = qty > 0 ? Math.round((rec.total || 0) / qty) : (rec.total || 0);
+                slipBody.innerHTML = `
+                    <tr>
+                        <td class="border border-black p-2 font-bold">${rec.itemName}</td>
+                        <td class="border border-black p-2 text-center">${qty}</td>
+                        <td class="border border-black p-2 text-right">${formatRupiah(unitPrice)}</td>
+                        <td class="border border-black p-2 text-right font-bold">${formatRupiah(rec.total || 0)}</td>
+                    </tr>
+                `;
+            }
+
+            const oldStyle = document.getElementById('dynamic-page-style');
+            if (oldStyle) oldStyle.remove();
+            document.body.classList.remove('printing-receipt', 'printing-paylater');
+            document.body.classList.add('printing-paylater-slip');
+            window.print();
+        }
+
+        function renderPayLaterTable() {
+            const tbody = document.getElementById('paylater-table-body');
+            const printBody = document.getElementById('print-paylater-body');
+            const searchVal = (document.getElementById('pl-search-input')?.value || '').toLowerCase();
+
+            // Update statistik ringkasan & badge di navbar
+            const unpaidList = payLaterRecords.filter(r => r.status === 'unpaid');
+            const paidList = payLaterRecords.filter(r => r.status === 'paid');
+            const unpaidTotal = unpaidList.reduce((sum, r) => sum + (r.total || 0), 0);
+            const paidTotal = paidList.reduce((sum, r) => sum + (r.total || 0), 0);
+            const uniqueActiveBorrowers = new Set(unpaidList.map(r => r.borrower.toLowerCase())).size;
+
+            const badgeEl = document.getElementById('nav-paylater-badge');
+            if (badgeEl) {
+                if (unpaidList.length > 0) {
+                    badgeEl.innerText = unpaidList.length;
+                    badgeEl.classList.remove('hidden');
+                } else {
+                    badgeEl.classList.add('hidden');
+                }
+            }
+
+            const elUnpaidTotal = document.getElementById('pl-stat-unpaid-total');
+            const elUnpaidCount = document.getElementById('pl-stat-unpaid-count');
+            const elPaidTotal = document.getElementById('pl-stat-paid-total');
+            const elPaidCount = document.getElementById('pl-stat-paid-count');
+            const elBorrowers = document.getElementById('pl-stat-borrowers');
+
+            if (elUnpaidTotal) elUnpaidTotal.innerText = formatRupiah(unpaidTotal);
+            if (elUnpaidCount) elUnpaidCount.innerText = `${unpaidList.length} transaksi belum lunas`;
+            if (elPaidTotal) elPaidTotal.innerText = formatRupiah(paidTotal);
+            if (elPaidCount) elPaidCount.innerText = `${paidList.length} transaksi lunas`;
+            if (elBorrowers) elBorrowers.innerHTML = `${uniqueActiveBorrowers} <span class="text-xs font-bold text-slate-400">orang</span>`;
+
+            // Filter tabel
+            let filtered = payLaterRecords.filter(r => {
+                if (payLaterFilter === 'unpaid' && r.status !== 'unpaid') return false;
+                if (payLaterFilter === 'paid' && r.status !== 'paid') return false;
+                if (searchVal) {
+                    const matchName = r.borrower.toLowerCase().includes(searchVal);
+                    const matchItem = r.itemName.toLowerCase().includes(searchVal);
+                    return matchName || matchItem;
+                }
+                return true;
+            });
+
+            if (tbody) {
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="py-12 text-center text-slate-400 text-xs font-bold uppercase tracking-wider">Belum ada data catatan Pay Later</td></tr>`;
+                } else {
+                    tbody.innerHTML = filtered.map(rec => {
+                        const isPaid = rec.status === 'paid';
+                        const itemListHtml = (rec.items && rec.items.length > 0)
+                            ? `<div class="space-y-0.5">${rec.items.map(it => `<p class="font-bold text-slate-800 leading-tight">${it.itemName} <span class="text-primary font-black">x${it.qty}</span> <span class="text-[10px] text-slate-400 font-semibold">(@${formatRupiah(it.price)})</span></p>`).join('')}</div>`
+                            : `<p class="font-bold text-slate-800">${rec.itemName}</p>`;
+                        return `
+                            <tr class="hover:bg-slate-50/90 transition ${isPaid ? 'bg-slate-50/40' : ''}">
+                                <td class="py-3 px-3.5 font-black text-slate-800">${rec.borrower}</td>
+                                <td class="py-3 px-3 text-slate-600 font-semibold whitespace-nowrap">${formatShortDate(rec.takeDate)}</td>
+                                <td class="py-3 px-3">${itemListHtml}</td>
+                                <td class="py-3 px-2.5 text-center font-black text-primary">${rec.qty}</td>
+                                <td class="py-3 px-3 text-right font-black ${isPaid ? 'text-emerald-600' : 'text-rose-600'} whitespace-nowrap">${formatRupiah(rec.total)}</td>
+                                <td class="py-3 px-3 whitespace-nowrap">
+                                    <input type="date" value="${rec.payDate || ''}" onchange="updatePayLaterPayDateInline('${rec.id}', this.value)" 
+                                        class="bg-slate-100 border border-slate-200/80 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 outline-none focus:bg-white focus:ring-1 focus:ring-primary">
+                                </td>
+                                <td class="py-3 px-3 text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        ${isPaid 
+                                            ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-black text-[10px] uppercase">Lunas</span>`
+                                            : `<button type="button" onclick="openPayLaterSettleModal('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-primary text-secondary hover:brightness-110 font-black text-[10px] uppercase tracking-wider transition">Lunasi</button>`
+                                        }
+                                        <button type="button" onclick="printPayLaterSlip('${rec.id}')" title="Cetak Bukti Transaksi (${isPaid ? 'Lunas' : 'Belum Lunas'})" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-[10px] uppercase tracking-wider transition inline-flex items-center gap-1">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                                            Bukti
+                                        </button>
+                                        <button type="button" onclick="deletePayLaterRecord('${rec.id}')" title="Hapus Catatan" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // Isi template cetak PDF Pay Later
+            if (printBody) {
+                const printDateEl = document.getElementById('print-paylater-date');
+                if (printDateEl) printDateEl.innerText = `Dicetak pada: ${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`;
+                
+                if (filtered.length === 0) {
+                    printBody.innerHTML = `<tr><td colspan="7" class="border border-black p-4 text-center">Tidak ada data Pay Later</td></tr>`;
+                } else {
+                    printBody.innerHTML = filtered.map(rec => `
+                        <tr>
+                            <td class="border border-black p-2 font-bold">${rec.borrower}</td>
+                            <td class="border border-black p-2 text-center">${formatShortDate(rec.takeDate)}</td>
+                            <td class="border border-black p-2">${rec.itemName}</td>
+                            <td class="border border-black p-2 text-center">${rec.qty}</td>
+                            <td class="border border-black p-2 text-right">${formatRupiah(rec.total)}</td>
+                            <td class="border border-black p-2 text-center">${formatShortDate(rec.payDate)}</td>
+                            <td class="border border-black p-2 text-center font-bold">${rec.status === 'paid' ? 'LUNAS' : 'BELUM LUNAS'}</td>
+                        </tr>
+                    `).join('');
+                }
+                const printUnpaidEl = document.getElementById('print-paylater-unpaid');
+                if (printUnpaidEl) printUnpaidEl.innerText = formatRupiah(unpaidTotal);
+            }
+        }
+
+        function printPayLaterReport() {
+            const oldStyle = document.getElementById('dynamic-page-style');
+            if (oldStyle) oldStyle.remove();
+            document.body.classList.remove('printing-receipt', 'printing-paylater-slip');
+            document.body.classList.add('printing-paylater');
+            window.print();
+        }
+
+        // =====================================================================
+        // GRAFIK & WAWASAN BISNIS
+        // =====================================================================
         function initCharts() {
             if (typeof Chart === 'undefined') return;
             const topCanvas = document.getElementById('topProductsChart');
@@ -966,7 +1880,6 @@
                 }
             });
 
-            // 1. Volume & Rasio Pembayaran
             const pcsEl = document.getElementById('stat-total-pcs');
             const varEl = document.getElementById('stat-item-variants');
             if (pcsEl) pcsEl.innerHTML = `${totalPcs} <span class="text-xs font-bold text-slate-400">pcs</span>`;
@@ -985,7 +1898,6 @@
             if (cashBarEl) cashBarEl.style.width = `${cashPct}%`;
             if (qrisBarEl) qrisBarEl.style.width = `${qrisPct}%`;
 
-            // 2. Produk & Kategori Terlaris
             const topNameEl = document.getElementById('stat-top-item-name');
             const topDetailEl = document.getElementById('stat-top-item-detail');
             const topCatEl = document.getElementById('stat-top-category');
@@ -1001,7 +1913,6 @@
             const topCatEntry = Object.entries(categorySales).sort((a, b) => b[1] - a[1])[0];
             if (topCatEl) topCatEl.innerText = topCatEntry ? `${topCatEntry[0]} (${topCatEntry[1]})` : '-';
 
-            // 3. Akumulasi Omzet Bulan Ini & Rata-rata
             const selectedDateStr = document.getElementById('headerDate').value;
             const selectedDate = new Date(selectedDateStr);
             const targetMonth = selectedDate.getMonth();
@@ -1027,7 +1938,6 @@
             if (monthDaysEl) monthDaysEl.innerText = `Dari ${activeDays} hari transaksi`;
             if (dailyAvgEl) dailyAvgEl.innerText = formatRupiah(dailyAvg);
 
-            // 4. Jumlah Katalog
             const catCountEl = document.getElementById('stat-catalog-count');
             if (catCountEl) catCountEl.innerText = items.length;
         }
@@ -1042,21 +1952,12 @@
             refreshDisplay();
             updateCharts();
             updateBottomInsights();
-        }
-
-        function syncWithSavedData() {
-            const selectedDate = document.getElementById('headerDate').value;
-            updateDateDisplay();
-            const reportForDate = savedReports.find(r => r.date === selectedDate);
-            cart = reportForDate ? JSON.parse(JSON.stringify(reportForDate.details)) : {};
-            refreshDisplay();
-            updateCharts();
             setTimeout(alignItemsCardWithSidebar, 50);
         }
 
         function alignItemsCardWithSidebar() {
             const itemsCard = document.getElementById('items-card');
-            const sidebar = document.querySelector('.sticky-sidebar');
+            const sidebar = document.querySelector('#view-pos .sticky-sidebar');
             if (!itemsCard || !sidebar) return;
 
             if (window.innerWidth < 1024) {
@@ -1078,6 +1979,7 @@
             renderTabs(categories);
             renderItems(categories);
             updateCategoryList(categories);
+            updatePayLaterCatalogList();
             renderCart();
             requestAnimationFrame(alignItemsCardWithSidebar);
         }
@@ -1484,9 +2386,9 @@
 
             // Simpan ke Log Transaksi Harian sesuai tanggal aktif
             const activeDate = document.getElementById('headerDate').value || new Date().toISOString().split('T')[0];
-            if (!transactionLogs[activeDate]) transactionLogs[activeDate] = [];
+            if (!Array.isArray(transactionLogs[activeDate])) transactionLogs[activeDate] = [];
             const logEntry = {
-                id: Date.now().toString(),
+                id: 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                 timeStr,
                 dtFormatted,
                 itemsList: JSON.parse(JSON.stringify(itemsList)),
@@ -1503,6 +2405,59 @@
             populateTransactionTimeOptions(logEntry.id);
 
             document.getElementById('modalReceipt').classList.add('modal-active');
+        }
+
+        function normalizeTransactionLogsMap(rawLogs) {
+            const normalized = {};
+            if (!rawLogs || typeof rawLogs !== 'object') return normalized;
+
+            const pushEntry = (dateKey, entry, idx) => {
+                if (!dateKey || !entry || typeof entry !== 'object') return;
+                const cleanDate = String(dateKey).slice(0, 10);
+                if (!Array.isArray(normalized[cleanDate])) normalized[cleanDate] = [];
+
+                const fallbackTime = entry.timeStr || entry.time || entry.jam || (entry.dtFormatted ? String(entry.dtFormatted).split('•').pop().trim() : `00:${String(idx).padStart(2, '0')}:00`);
+                const fallbackDt = entry.dtFormatted || `${formatShortDate(cleanDate)} • ${fallbackTime}`;
+                const itemsArr = Array.isArray(entry.itemsList) ? entry.itemsList : (Array.isArray(entry.items) ? entry.items : []);
+                const calcQty = typeof entry.totalQty === 'number'
+                    ? entry.totalQty
+                    : itemsArr.reduce((s, it) => s + (parseInt(it.qty) || 0), 0);
+                const calcTotal = typeof entry.total === 'number'
+                    ? entry.total
+                    : itemsArr.reduce((s, it) => s + ((parseInt(it.qty) || 0) * (parseInt(it.harga) || 0)), 0);
+                const paidVal = typeof entry.paid === 'number' ? entry.paid : calcTotal;
+                const diffVal = typeof entry.diff === 'number' ? entry.diff : (paidVal - calcTotal);
+
+                normalized[cleanDate].push({
+                    ...entry,
+                    id: String(entry.id || `${cleanDate}_${idx}_${Math.random().toString(36).slice(2, 7)}`),
+                    timeStr: fallbackTime,
+                    dtFormatted: fallbackDt,
+                    itemsList: itemsArr,
+                    totalQty: calcQty,
+                    total: calcTotal,
+                    paid: paidVal,
+                    diff: diffVal,
+                    receiptText: entry.receiptText || ''
+                });
+            };
+
+            if (Array.isArray(rawLogs)) {
+                rawLogs.forEach((entry, idx) => {
+                    const dKey = entry?.date || entry?.tanggal || document.getElementById('headerDate')?.value || new Date().toISOString().split('T')[0];
+                    pushEntry(dKey, entry, idx);
+                });
+            } else {
+                Object.entries(rawLogs).forEach(([dateKey, val]) => {
+                    if (Array.isArray(val)) {
+                        val.forEach((entry, idx) => pushEntry(dateKey, entry, idx));
+                    } else if (val && typeof val === 'object') {
+                        Object.values(val).forEach((entry, idx) => pushEntry(dateKey, entry, idx));
+                    }
+                });
+            }
+
+            return normalized;
         }
 
         function syncLogDateWithHeader() {
@@ -1522,7 +2477,7 @@
             if (!logDateEl || !timeSelect) return;
 
             const chosenDate = logDateEl.value || document.getElementById('headerDate').value;
-            const logs = (chosenDate && transactionLogs[chosenDate]) ? transactionLogs[chosenDate] : [];
+            const logs = (chosenDate && Array.isArray(transactionLogs[chosenDate])) ? transactionLogs[chosenDate] : [];
 
             if (countEl) countEl.innerText = `${logs.length} struk`;
 
@@ -1532,9 +2487,11 @@
                 return;
             }
 
-            timeSelect.innerHTML = logs.map(log => `
-                <option value="${log.id}" ${selectedLogId && log.id === selectedLogId ? 'selected' : ''}>${log.timeStr}</option>
+            const activeId = selectedLogId || logs[0].id;
+            timeSelect.innerHTML = logs.map((log, index) => `
+                <option value="${log.id}" ${log.id === activeId ? 'selected' : ''}>${log.timeStr || 'Struk #' + (index + 1)}</option>
             `).join('');
+            timeSelect.value = activeId;
             updateSelectedLogPreview();
         }
 
@@ -1667,7 +2624,7 @@
         function printDailyReport() {
             const oldStyle = document.getElementById('dynamic-page-style');
             if (oldStyle) oldStyle.remove();
-            document.body.classList.remove('printing-receipt');
+            document.body.classList.remove('printing-receipt', 'printing-paylater', 'printing-paylater-slip');
             window.print();
         }
 
@@ -1675,18 +2632,18 @@
             const oldStyle = document.getElementById('dynamic-page-style');
             if (oldStyle) oldStyle.remove();
 
-            // Menyesuaikan ukuran halaman cetak otomatis ke lebar kertas thermal 58mm
             const style = document.createElement('style');
             style.id = 'dynamic-page-style';
             style.innerHTML = `@page { size: 58mm auto; margin: 0; }`;
             document.head.appendChild(style);
 
+            document.body.classList.remove('printing-paylater', 'printing-paylater-slip');
             document.body.classList.add('printing-receipt');
             window.print();
         }
 
         window.addEventListener('afterprint', () => {
-            document.body.classList.remove('printing-receipt');
+            document.body.classList.remove('printing-receipt', 'printing-paylater', 'printing-paylater-slip');
             const oldStyle = document.getElementById('dynamic-page-style');
             if (oldStyle) oldStyle.remove();
         });
@@ -1849,7 +2806,14 @@
         }
 
         function exportData() {
-            const data = { items, reports: savedReports };
+            const shiftNotes = JSON.parse(localStorage.getItem('kopswa_shift_notes') || '{}');
+            const data = {
+                items,
+                reports: savedReports,
+                payLater: payLaterRecords,
+                transactionLogs,
+                shiftNotes
+            };
             const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1863,13 +2827,69 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const data = JSON.parse(e.target.result);
-                    if (data.items) { items = data.items; localStorage.setItem('kantin_master_items', JSON.stringify(items)); }
-                    if (data.reports) { savedReports = data.reports; localStorage.setItem('kantin_reports', JSON.stringify(savedReports)); }
+                    const raw = JSON.parse(e.target.result);
+                    const data = (raw && typeof raw === 'object' && raw.data && !Array.isArray(raw.items)) ? raw.data : raw;
+
+                    if (Array.isArray(data.items)) {
+                        items = data.items;
+                        localStorage.setItem('kantin_master_items', JSON.stringify(items));
+                    }
+
+                    const rawReports = data.reports || data.savedReports;
+                    if (Array.isArray(rawReports)) {
+                        savedReports = rawReports.map(r => {
+                            const details = (r && r.details && typeof r.details === 'object') ? r.details : {};
+                            const calcTotal = Object.values(details).reduce(
+                                (sum, item) => sum + ((parseInt(item.cash) || 0) + (parseInt(item.qris) || 0)) * (parseInt(item.harga) || 0),
+                                0
+                            );
+                            return {
+                                ...r,
+                                date: r.date,
+                                details,
+                                total: typeof r.total === 'number' ? r.total : calcTotal
+                            };
+                        });
+                        localStorage.setItem('kantin_reports', JSON.stringify(savedReports));
+                    }
+
+                    const rawPayLater = data.payLater || data.paylater || data.payLaterRecords;
+                    if (Array.isArray(rawPayLater)) {
+                        payLaterRecords = rawPayLater;
+                        localStorage.setItem('kopswa_paylater_records', JSON.stringify(payLaterRecords));
+                    }
+
+                    const rawLogs = data.transactionLogs || data.logs || data.receiptLogs || data.txLogs;
+                    if (rawLogs) {
+                        transactionLogs = normalizeTransactionLogsMap(rawLogs);
+                        localStorage.setItem('kopswa_transaction_logs', JSON.stringify(transactionLogs));
+                    }
+
+                    if (data.shiftNotes && typeof data.shiftNotes === 'object') {
+                        localStorage.setItem('kopswa_shift_notes', JSON.stringify(data.shiftNotes));
+                    }
+
+                    resetCalculator();
                     syncWithSavedData();
+
+                    const activeDate = document.getElementById('headerDate')?.value;
+                    const logDateEl = document.getElementById('tx-log-date');
+                    const logDates = Object.keys(transactionLogs).filter(d => Array.isArray(transactionLogs[d]) && transactionLogs[d].length > 0).sort().reverse();
+                    if (logDateEl) {
+                        if (activeDate && Array.isArray(transactionLogs[activeDate]) && transactionLogs[activeDate].length > 0) {
+                            logDateEl.value = activeDate;
+                        } else if (logDates.length > 0) {
+                            logDateEl.value = logDates[0];
+                        }
+                        populateTransactionTimeOptions();
+                    }
+
+                    renderPayLaterTable();
                     showToast("Data berhasil dimuat dari backup!");
                 } catch (err) { 
                     showToast("Format file JSON tidak valid!", "error"); 
+                } finally {
+                    event.target.value = '';
                 }
             };
             reader.readAsText(file);
