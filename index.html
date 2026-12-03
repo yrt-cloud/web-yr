@@ -655,6 +655,25 @@
                     </div>
                 </div>
 
+                <!-- Ringkasan Otomatis Per Orang Saat Pencarian / Filter Aktif -->
+                <div id="pl-person-summary-bar" class="hidden bg-white p-4 rounded-2xl shadow-sm border-2 border-primary/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-md bg-primary text-secondary text-[10px] font-black uppercase">Rekap Riwayat Pengambil</span>
+                            <h3 id="pl-person-summary-name" class="text-sm font-black text-slate-800">-</h3>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold">
+                            <span class="text-slate-600">Total Riwayat: <strong id="pl-person-total-all" class="text-primary">Rp 0</strong> (<span id="pl-person-count">0</span>x ambil)</span>
+                            <span class="text-rose-600">Belum Lunas: <strong id="pl-person-total-unpaid">Rp 0</strong></span>
+                            <span class="text-emerald-600">Sudah Lunas: <strong id="pl-person-total-paid">Rp 0</strong></span>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-print-person-slip" onclick="printPayLaterPersonSlip()" class="px-3.5 py-2 rounded-xl bg-secondary text-primary hover:brightness-95 font-black text-xs uppercase tracking-wider shadow-xs transition inline-flex items-center gap-1.5 shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+                        Print Bukti Rekap Orang Ini
+                    </button>
+                </div>
+
                 <!-- Tabel Pay Later -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200/60 overflow-hidden">
                     <div class="overflow-x-auto">
@@ -907,6 +926,11 @@
             </thead>
             <tbody id="print-paylater-body"></tbody>
             <tfoot>
+                <tr class="font-bold bg-gray-100">
+                    <td colspan="4" class="border border-black p-2 text-right">TOTAL KESELURUHAN (SESUAI FILTER)</td>
+                    <td id="print-paylater-grand" class="border border-black p-2 text-right"></td>
+                    <td colspan="2" class="border border-black p-2"></td>
+                </tr>
                 <tr class="font-black bg-gray-200">
                     <td colspan="4" class="border border-black p-2.5 text-right">TOTAL BELUM LUNAS</td>
                     <td id="print-paylater-unpaid" class="border border-black p-2.5 text-right"></td>
@@ -914,6 +938,23 @@
                 </tr>
             </tfoot>
         </table>
+
+        <!-- Tabel Rekap Total Per Orang saat Cetak Daftar Pay Later -->
+        <div class="mt-6">
+            <h2 class="text-sm font-black uppercase mb-2" style="color:#0c4651">Rekapitulasi Total Per Pengambil</h2>
+            <table class="w-full border-collapse border-2 border-black text-xs">
+                <thead>
+                    <tr class="bg-gray-100">
+                        <th class="border border-black p-2 text-left">NAMA PENGAMBIL</th>
+                        <th class="border border-black p-2 text-center">JML PENGAMBILAN</th>
+                        <th class="border border-black p-2 text-right">SUDAH LUNAS</th>
+                        <th class="border border-black p-2 text-right">BELUM LUNAS</th>
+                        <th class="border border-black p-2 text-right">TOTAL KESELURUHAN</th>
+                    </tr>
+                </thead>
+                <tbody id="print-paylater-person-summary"></tbody>
+            </table>
+        </div>
     </div>
 
     <!-- Template Cetak Bukti Transaksi Pay Later per Pengambil -->
@@ -946,6 +987,7 @@
             <table class="w-full border-collapse border border-black text-xs mb-4">
                 <thead>
                     <tr class="bg-gray-100">
+                        <th class="border border-black p-2 text-center">TGL AMBIL</th>
                         <th class="border border-black p-2 text-left">NAMA BARANG</th>
                         <th class="border border-black p-2 text-center">QTY</th>
                         <th class="border border-black p-2 text-right">HARGA SATUAN</th>
@@ -954,8 +996,16 @@
                 </thead>
                 <tbody id="slip-pl-items-body"></tbody>
                 <tfoot>
+                    <tr id="slip-pl-paid-row" class="hidden font-bold bg-gray-50">
+                        <td colspan="4" class="border border-black p-2 text-right">TOTAL SUDAH LUNAS</td>
+                        <td id="slip-pl-paid-amount" class="border border-black p-2 text-right">Rp 0</td>
+                    </tr>
+                    <tr id="slip-pl-unpaid-row" class="hidden font-bold bg-gray-50">
+                        <td colspan="4" class="border border-black p-2 text-right">SISA BELUM LUNAS</td>
+                        <td id="slip-pl-unpaid-amount" class="border border-black p-2 text-right">Rp 0</td>
+                    </tr>
                     <tr class="font-black bg-gray-100">
-                        <td colspan="3" class="border border-black p-2.5 text-right">TOTAL TAGIHAN</td>
+                        <td colspan="4" class="border border-black p-2.5 text-right">TOTAL TAGIHAN</td>
                         <td id="slip-pl-total" class="border border-black p-2.5 text-right">Rp 0</td>
                     </tr>
                 </tfoot>
@@ -1480,6 +1530,8 @@
             document.getElementById('slip-pl-take-date').innerText = formatShortDate(rec.takeDate);
             document.getElementById('slip-pl-pay-date').innerText = rec.payDate ? formatShortDate(rec.payDate) : (isPaid ? 'Terbayar' : 'Belum Dibayar');
             document.getElementById('slip-pl-total').innerText = formatRupiah(rec.total || 0);
+            document.getElementById('slip-pl-paid-row')?.classList.add('hidden');
+            document.getElementById('slip-pl-unpaid-row')?.classList.add('hidden');
 
             const methodLabel = rec.paidMethod === 'cash' ? 'Tunai (Cash)' : (rec.paidMethod === 'qris' ? 'QRIS' : 'Non-Kasir');
             document.getElementById('slip-pl-note').innerText = isPaid
@@ -1488,12 +1540,14 @@
             document.getElementById('slip-pl-printed-at').innerText = `Dicetak: ${new Date().toLocaleString('id-ID')}`;
 
             const slipBody = document.getElementById('slip-pl-items-body');
+            const takeDateLabel = formatShortDate(rec.takeDate);
             if (rec.items && rec.items.length > 0) {
                 slipBody.innerHTML = rec.items.map(it => {
                     const qty = parseInt(it.qty) || 1;
                     const price = parseInt(it.price) || 0;
                     return `
                         <tr>
+                            <td class="border border-black p-2 text-center whitespace-nowrap">${takeDateLabel}</td>
                             <td class="border border-black p-2 font-bold">${it.itemName}</td>
                             <td class="border border-black p-2 text-center">${qty}</td>
                             <td class="border border-black p-2 text-right">${formatRupiah(price)}</td>
@@ -1506,6 +1560,7 @@
                 const unitPrice = qty > 0 ? Math.round((rec.total || 0) / qty) : (rec.total || 0);
                 slipBody.innerHTML = `
                     <tr>
+                        <td class="border border-black p-2 text-center whitespace-nowrap">${takeDateLabel}</td>
                         <td class="border border-black p-2 font-bold">${rec.itemName}</td>
                         <td class="border border-black p-2 text-center">${qty}</td>
                         <td class="border border-black p-2 text-right">${formatRupiah(unitPrice)}</td>
@@ -1521,10 +1576,113 @@
             window.print();
         }
 
+        function getFilteredPayLaterRecords() {
+            const searchVal = (document.getElementById('pl-search-input')?.value || '').trim().toLowerCase();
+            return payLaterRecords.filter(r => {
+                if (payLaterFilter === 'unpaid' && r.status !== 'unpaid') return false;
+                if (payLaterFilter === 'paid' && r.status !== 'paid') return false;
+                if (searchVal) {
+                    const matchName = (r.borrower || '').toLowerCase().includes(searchVal);
+                    const matchItem = (r.itemName || '').toLowerCase().includes(searchVal);
+                    return matchName || matchItem;
+                }
+                return true;
+            });
+        }
+
+        function printPayLaterPersonSlip() {
+            const filtered = getFilteredPayLaterRecords();
+            if (filtered.length === 0) {
+                showToast("Tidak ada riwayat pengambilan untuk dicetak", "error");
+                return;
+            }
+
+            const uniqueNames = [...new Set(filtered.map(r => r.borrower.trim()))];
+            const borrowerTitle = uniqueNames.length === 1
+                ? uniqueNames[0]
+                : `${uniqueNames.join(', ')}`;
+
+            const totalAll = filtered.reduce((sum, r) => sum + (r.total || 0), 0);
+            const totalUnpaid = filtered.filter(r => r.status !== 'paid').reduce((sum, r) => sum + (r.total || 0), 0);
+            const totalPaid = filtered.filter(r => r.status === 'paid').reduce((sum, r) => sum + (r.total || 0), 0);
+
+            const statusText = totalUnpaid === 0
+                ? 'LUNAS SEMUA'
+                : (totalPaid === 0 ? 'BELUM LUNAS' : 'SEBAGIAN LUNAS');
+            const uniqueTakeDates = [...new Set(filtered.map(r => r.takeDate).filter(Boolean))].sort();
+            const dateListText = uniqueTakeDates.length > 0
+                ? uniqueTakeDates.map(d => formatShortDate(d)).join(', ')
+                : '-';
+
+            document.getElementById('slip-pl-id').innerText = `Rekap Riwayat Pengambilan (${filtered.length} transaksi)`;
+            document.getElementById('slip-pl-borrower').innerText = borrowerTitle;
+            document.getElementById('slip-pl-status').innerText = statusText;
+            document.getElementById('slip-pl-take-date').innerText = dateListText;
+            document.getElementById('slip-pl-pay-date').innerText = totalUnpaid === 0 ? 'Lunas Seluruhnya' : `Sisa Tagihan: ${formatRupiah(totalUnpaid)}`;
+
+            document.getElementById('slip-pl-paid-row')?.classList.remove('hidden');
+            document.getElementById('slip-pl-unpaid-row')?.classList.remove('hidden');
+            document.getElementById('slip-pl-paid-amount').innerText = formatRupiah(totalPaid);
+            document.getElementById('slip-pl-unpaid-amount').innerText = formatRupiah(totalUnpaid);
+            document.getElementById('slip-pl-total').innerText = formatRupiah(totalAll);
+
+            document.getElementById('slip-pl-note').innerText = `Rekap ${filtered.length} kali pengambilan (${uniqueNames.length} orang). Belum Lunas: ${formatRupiah(totalUnpaid)}.`;
+            document.getElementById('slip-pl-printed-at').innerText = `Dicetak: ${new Date().toLocaleString('id-ID')}`;
+
+            const rowsHtml = [];
+            filtered.forEach(rec => {
+                const recStatus = rec.status === 'paid' ? 'LUNAS' : 'BELUM LUNAS';
+                const tglLabel = formatShortDate(rec.takeDate);
+                if (rec.items && rec.items.length > 0) {
+                    rec.items.forEach(it => {
+                        const qty = parseInt(it.qty) || 1;
+                        const price = parseInt(it.price) || 0;
+                        rowsHtml.push(`
+                            <tr>
+                                <td class="border border-black p-2 text-center font-semibold whitespace-nowrap">${tglLabel}</td>
+                                <td class="border border-black p-2">
+                                    <span class="font-bold">${it.itemName}</span>
+                                    <span class="block text-[10px] text-gray-600">${rec.borrower} • (${recStatus})</span>
+                                </td>
+                                <td class="border border-black p-2 text-center">${qty}</td>
+                                <td class="border border-black p-2 text-right">${formatRupiah(price)}</td>
+                                <td class="border border-black p-2 text-right font-bold">${formatRupiah(qty * price)}</td>
+                            </tr>
+                        `);
+                    });
+                } else {
+                    const qty = parseInt(rec.qty) || 1;
+                    const unitPrice = qty > 0 ? Math.round((rec.total || 0) / qty) : (rec.total || 0);
+                    rowsHtml.push(`
+                        <tr>
+                            <td class="border border-black p-2 text-center font-semibold whitespace-nowrap">${tglLabel}</td>
+                            <td class="border border-black p-2">
+                                <span class="font-bold">${rec.itemName}</span>
+                                <span class="block text-[10px] text-gray-600">${rec.borrower} • (${recStatus})</span>
+                            </td>
+                            <td class="border border-black p-2 text-center">${qty}</td>
+                            <td class="border border-black p-2 text-right">${formatRupiah(unitPrice)}</td>
+                            <td class="border border-black p-2 text-right font-bold">${formatRupiah(rec.total || 0)}</td>
+                        </tr>
+                    `);
+                }
+            });
+
+            document.getElementById('slip-pl-items-body').innerHTML = rowsHtml.join('');
+
+            const oldStyle = document.getElementById('dynamic-page-style');
+            if (oldStyle) oldStyle.remove();
+            document.body.classList.remove('printing-receipt', 'printing-paylater');
+            document.body.classList.add('printing-paylater-slip');
+            window.print();
+        }
+
         function renderPayLaterTable() {
             const tbody = document.getElementById('paylater-table-body');
             const printBody = document.getElementById('print-paylater-body');
-            const searchVal = (document.getElementById('pl-search-input')?.value || '').toLowerCase();
+            const printPersonBody = document.getElementById('print-paylater-person-summary');
+            const rawSearch = (document.getElementById('pl-search-input')?.value || '').trim();
+            const searchVal = rawSearch.toLowerCase();
 
             // Update statistik ringkasan & badge di navbar
             const unpaidList = payLaterRecords.filter(r => r.status === 'unpaid');
@@ -1556,16 +1714,29 @@
             if (elBorrowers) elBorrowers.innerHTML = `${uniqueActiveBorrowers} <span class="text-xs font-bold text-slate-400">orang</span>`;
 
             // Filter tabel
-            let filtered = payLaterRecords.filter(r => {
-                if (payLaterFilter === 'unpaid' && r.status !== 'unpaid') return false;
-                if (payLaterFilter === 'paid' && r.status !== 'paid') return false;
-                if (searchVal) {
-                    const matchName = r.borrower.toLowerCase().includes(searchVal);
-                    const matchItem = r.itemName.toLowerCase().includes(searchVal);
-                    return matchName || matchItem;
+            let filtered = getFilteredPayLaterRecords();
+
+            // Update panel rekap otomatis per orang saat pencarian diisi
+            const summaryBar = document.getElementById('pl-person-summary-bar');
+            if (summaryBar) {
+                if (searchVal && filtered.length > 0) {
+                    const uniqueNames = [...new Set(filtered.map(r => r.borrower.trim()))];
+                    const sumAll = filtered.reduce((s, r) => s + (r.total || 0), 0);
+                    const sumUnpaid = filtered.filter(r => r.status !== 'paid').reduce((s, r) => s + (r.total || 0), 0);
+                    const sumPaid = filtered.filter(r => r.status === 'paid').reduce((s, r) => s + (r.total || 0), 0);
+
+                    document.getElementById('pl-person-summary-name').innerText = uniqueNames.length === 1
+                        ? uniqueNames[0]
+                        : `${uniqueNames.join(', ')} (Hasil Pencarian: "${rawSearch}")`;
+                    document.getElementById('pl-person-total-all').innerText = formatRupiah(sumAll);
+                    document.getElementById('pl-person-count').innerText = filtered.length;
+                    document.getElementById('pl-person-total-unpaid').innerText = formatRupiah(sumUnpaid);
+                    document.getElementById('pl-person-total-paid').innerText = formatRupiah(sumPaid);
+                    summaryBar.classList.remove('hidden');
+                } else {
+                    summaryBar.classList.add('hidden');
                 }
-                return true;
-            });
+            }
 
             if (tbody) {
                 if (filtered.length === 0) {
@@ -1611,7 +1782,10 @@
             // Isi template cetak PDF Pay Later
             if (printBody) {
                 const printDateEl = document.getElementById('print-paylater-date');
-                if (printDateEl) printDateEl.innerText = `Dicetak pada: ${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`;
+                if (printDateEl) {
+                    const filterInfo = rawSearch ? ` • Filter Pencarian: "${rawSearch}"` : '';
+                    printDateEl.innerText = `Dicetak pada: ${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${filterInfo}`;
+                }
                 
                 if (filtered.length === 0) {
                     printBody.innerHTML = `<tr><td colspan="7" class="border border-black p-4 text-center">Tidak ada data Pay Later</td></tr>`;
@@ -1628,8 +1802,47 @@
                         </tr>
                     `).join('');
                 }
+                const filteredGrandTotal = filtered.reduce((sum, r) => sum + (r.total || 0), 0);
+                const filteredUnpaidTotal = filtered.filter(r => r.status !== 'paid').reduce((sum, r) => sum + (r.total || 0), 0);
+                const printGrandEl = document.getElementById('print-paylater-grand');
                 const printUnpaidEl = document.getElementById('print-paylater-unpaid');
-                if (printUnpaidEl) printUnpaidEl.innerText = formatRupiah(unpaidTotal);
+                if (printGrandEl) printGrandEl.innerText = formatRupiah(filteredGrandTotal);
+                if (printUnpaidEl) printUnpaidEl.innerText = formatRupiah(filteredUnpaidTotal);
+
+                if (printPersonBody) {
+                    const personMap = {};
+                    filtered.forEach(rec => {
+                        const key = (rec.borrower || '-').trim().toLowerCase();
+                        if (!personMap[key]) {
+                            personMap[key] = {
+                                name: (rec.borrower || '-').trim(),
+                                count: 0,
+                                paid: 0,
+                                unpaid: 0,
+                                total: 0
+                            };
+                        }
+                        personMap[key].count += 1;
+                        personMap[key].total += (rec.total || 0);
+                        if (rec.status === 'paid') personMap[key].paid += (rec.total || 0);
+                        else personMap[key].unpaid += (rec.total || 0);
+                    });
+
+                    const personList = Object.values(personMap).sort((a, b) => a.name.localeCompare(b.name));
+                    if (personList.length === 0) {
+                        printPersonBody.innerHTML = `<tr><td colspan="5" class="border border-black p-3 text-center">Tidak ada data</td></tr>`;
+                    } else {
+                        printPersonBody.innerHTML = personList.map(p => `
+                            <tr>
+                                <td class="border border-black p-2 font-bold">${p.name}</td>
+                                <td class="border border-black p-2 text-center">${p.count}x</td>
+                                <td class="border border-black p-2 text-right">${formatRupiah(p.paid)}</td>
+                                <td class="border border-black p-2 text-right font-bold">${formatRupiah(p.unpaid)}</td>
+                                <td class="border border-black p-2 text-right font-black">${formatRupiah(p.total)}</td>
+                            </tr>
+                        `).join('');
+                    }
+                }
             }
         }
 
